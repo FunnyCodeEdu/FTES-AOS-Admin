@@ -1,0 +1,8 @@
+# Released 2026-11-17
+Backend 6036b41e / workflow 44015129779 and Admin 7a12dfe / workflow 44015619397 succeeded. No Web deployment or schema migration for this update. Existing reviewer identity, BCrypt password and scoped token rules unchanged.
+
+Backend verify: 4,159 run, 0 failures/errors, 22 skipped; Docker-backed integration suite not run locally. Actual 33 query plans plus 33 empty-dataset queries and private/unknown AI payload rejection verified on owned isolated PostgreSQL. Admin full suite 923 passed/5 live tests skipped, plus six focused shared-dashboard/date-query tests passed. Vite build/typecheck passed. All authentication and permission regressions passed.
+
+Live common login issued report-only audience/signature-bound token; regular invalid identifier preserved IDENTITY_INVALID_CREDENTIALS (no registered real account attempted). Existing report read/denied business access/logout assertions passed. Actual browser common login landed at root with only statistics menu; 30-day feature detail and concrete AI tool counts rendered. Owner/admin credentials were not used; full normal-admin widget/permissions behavior verified in component tests. Browser closed after own logout action; API logout revocation independently verified.
+
+First standalone live verification failed only because its assertion expected JWT aud as array; actual aud is valid single string. Failed observation retained, replacement helper supports standard scalar/array shape and a NEW login/verification passed. No application finding waived or production credential changed. Safe receipts, screenshot and verification logs retained privately outside worktrees; no password/token in these artifacts.
