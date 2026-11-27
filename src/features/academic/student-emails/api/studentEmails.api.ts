@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { coreClient } from "../../../../shared/api/client";
-import type { StudentEmailExport, StudentEmailQuery } from "../types";
+import type { StudentEmailExport, StudentEmailQuery, StudentReportOptions } from "../types";
 
 /**
- * Xuất mail học viên có lọc — `GET /api/v1/courses/admin/reports/student-emails`.
+ * Dedicated read-only report endpoints support both report-only mentors and ordinary course admins.
  *
- * <p>Dùng `coreClient` (base `/api/v1`) chứ không `apiClient` (`/api/v1/admin`): endpoint nằm trong
- * module course chứ không phải cụm admin, giống `useCourseStudents` bên cạnh.
+ * `coreClient` uses /api/v1; the report URL is explicitly scoped to the reviewer allowlist.
  */
 
 export const studentEmailKeys = {
@@ -14,16 +13,26 @@ export const studentEmailKeys = {
   list: (q: StudentEmailQuery) => [...studentEmailKeys.all, q] as const,
 };
 
+const REPORT_URL = "/admin/analytics/market-insights/students";
+
+export function useStudentReportOptions() {
+  return useQuery<StudentReportOptions, Error>({
+    queryKey: [...studentEmailKeys.all, "options"],
+    queryFn: () => coreClient.get(REPORT_URL + "/options").then((r) => r.data as StudentReportOptions),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
 /** `enabled=false` để trang chỉ gọi khi người dùng bấm Lọc — tránh kéo cả chục nghìn dòng lúc mở màn. */
 export function useStudentEmails(query: StudentEmailQuery, enabled: boolean) {
   return useQuery<StudentEmailExport, Error>({
     queryKey: studentEmailKeys.list(query),
     enabled,
     retry: false,
-    placeholderData: (previous) => previous,
     queryFn: () =>
       coreClient
-        .get("/courses/admin/reports/student-emails", {
+        .get(REPORT_URL, {
           params: {
             courseIds: query.courseIds?.length ? query.courseIds : undefined,
             packageIds: query.packageIds?.length ? query.packageIds : undefined,

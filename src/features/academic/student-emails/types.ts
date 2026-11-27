@@ -2,6 +2,15 @@
 
 export type EnrollStatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
+export interface StudentReportOptions {
+  courses: Array<{
+    id: string;
+    title: string;
+    code?: string | null;
+    packages: Array<{ id: string; name: string }>;
+  }>;
+}
+
 export interface StudentEmailRow {
   userId: string;
   username: string;

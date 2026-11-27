@@ -5,6 +5,7 @@ import { useAuthStore } from "../../features/auth/store";
 import { useMe } from "../../features/auth/api";
 import { hasAnyPermission } from "./index";
 import { ApiError } from "../api/client";
+import { isMarketReviewerPath } from "./marketReviewerPaths";
 
 interface PermissionRouteProps {
   requiredPermissions?: string[];
@@ -83,7 +84,7 @@ export function PermissionRoute({
   // nên không xét cờ này thì SUPER_ADMIN thuần bị đá về /403 ở MỌI route — kể cả route RBAC mà chỉ
   // họ mới gọi được API. Route vẫn an toàn: mỗi endpoint phía sau tự enforce bằng chính cờ đó.
   if (me?.permissions.includes("analytics.market.readonly") &&
-      !["/", "/analytics/market"].includes(location.pathname)) {
+      !isMarketReviewerPath(location.pathname)) {
     return <Navigate to="/" replace />;
   }
   if (me && requiredPermissions && !me.superAdmin) {

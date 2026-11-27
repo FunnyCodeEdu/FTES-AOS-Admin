@@ -421,14 +421,14 @@ export const routeRegistry: RouteDefinition[] = [
     // XUẤT MAIL HỌC VIÊN (change student-email-export). Trước đây muốn có danh sách gửi thư là phải
     // mở TỪNG khoá → tab Học viên → copy tay, và không lọc được gì; màn này lọc theo nhiều khoá,
     // theo gói, theo đang học / đã dừng, theo khoảng ngày tham gia.
-    // Guard theo ĐÚNG quyền BE gác endpoint (`admin.course.manage`), cộng `admin.course.read` để
-    // người chỉ có quyền đọc vẫn vào xem được — server vẫn là nơi chốt, client không đoán thêm.
+    // Read-only report endpoint accepts course read/manage admins and the isolated mentor realm.
+    // The mentor leaf never grants access to course/user editors.
     path: "/academic/student-emails",
     element: <StudentEmailExportPage />,
     layout: "admin",
-    requiredPermissions: ["admin.course.manage", "admin.course.read"],
+    requiredPermissions: ["admin.course.manage", "admin.course.read", "analytics.market.students.view"],
     nav: {
-      label: "Xuất mail học viên",
+      label: "Sinh viên & email",
       icon: <MailOutlined />,
       group: "Học thuật",
     },

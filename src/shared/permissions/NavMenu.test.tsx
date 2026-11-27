@@ -60,6 +60,14 @@ describe("route guard Gamification (/gamification/*)", () => {
 });
 
 describe("useNavItems — gate permission ẩn menu Gamification", () => {
+  it("granted mentor sees statistics and student report but not management despite extra permissions", () => {
+    useMeMock.mockReturnValue(meWith(["analytics.market.view", "analytics.market.readonly", "analytics.market.students.view", "admin.course.manage", "user.manage"]));
+    const h = renderHook(() => useNavItems(routeRegistry));
+    const leaves = h.result.current.flatMap(item => item && "children" in item
+      ? (item.children ?? []).map(child => String(child?.key)) : [String(item?.key)]);
+    expect(leaves).toEqual(["/", "/academic/student-emails"]);
+    h.unmount();
+  });
   it("report-only reviewer sees only the market report, even if unrelated permissions are present", () => {
     useMeMock.mockReturnValue(meWith(["analytics.market.view", "analytics.market.readonly", "course.manage"]));
     const h = renderHook(() => useNavItems(routeRegistry));

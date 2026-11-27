@@ -5,6 +5,7 @@ import type { MenuProps } from "antd";
 import { useMe } from "../../features/auth/api";
 import { hasAnyPermission } from "./index";
 import type { RouteDefinition } from "../../app/routeRegistry";
+import { isMarketReviewerPath } from "./marketReviewerPaths";
 
 type MenuItem = Required<MenuProps>["items"][number];
 
@@ -35,7 +36,7 @@ export function useNavItems(registry: RouteDefinition[]): MenuItem[] {
 
     for (const route of registry) {
       if (!route.nav) continue;
-      if (permSet.has("analytics.market.readonly") && route.path !== "/") continue;
+      if (permSet.has("analytics.market.readonly") && !isMarketReviewerPath(route.path)) continue;
       if (
         route.requiredPermissions &&
         !superAdmin &&

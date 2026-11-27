@@ -19,8 +19,8 @@ import { CopyOutlined, DownloadOutlined, SearchOutlined } from "@ant-design/icon
 import dayjs, { type Dayjs } from "dayjs";
 import { PageHeader } from "../../../../shared/components/PageHeader";
 import { adminErrorMessage } from "../../../../shared/api/errors";
-import { useCourses, useCoursePackages } from "../../courses/api/courses.api";
-import { useStudentEmails } from "../api/studentEmails.api";
+import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
+import { useStudentEmails, useStudentReportOptions } from "../api/studentEmails.api";
 import { buildEmailCsv, uniqueEmails } from "../emailCsv";
 import type { EnrollStatusFilter, StudentEmailQuery, StudentEmailRow } from "../types";
 
@@ -51,33 +51,33 @@ const STATUS_OPTIONS: Array<{ value: EnrollStatusFilter; label: string }> = [
  * màn sẽ kéo cả chục nghìn dòng mà chẳng ai cần.
  */
 export default function StudentEmailExportPage() {
+  const isMobile = useIsMobile();
   const [courseIds, setCourseIds] = useState<string[]>([]);
   const [packageIds, setPackageIds] = useState<string[]>([]);
   const [status, setStatus] = useState<EnrollStatusFilter>("ACTIVE");
   const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [applied, setApplied] = useState<StudentEmailQuery | null>(null);
 
-  const courses = useCourses({ page: 1, pageSize: 1000 });
+  const options = useStudentReportOptions();
   // Ô chọn gói chỉ có nghĩa khi đã chọn ĐÚNG MỘT khoá: gói thuộc về khoá, gộp gói của nhiều khoá
   // vào một danh sách thì hai gói trùng tên ("Gói Zoom") không phân biệt được là của khoá nào.
   const onlyCourseId = courseIds.length === 1 ? courseIds[0] : undefined;
-  const packages = useCoursePackages(onlyCourseId);
 
   const query = useStudentEmails(applied ?? {}, applied !== null);
 
   const courseOptions = useMemo(
     () =>
-      (courses.data?.items ?? []).map((c) => ({ value: c.id, label: c.name })),
-    [courses.data],
+      (options.data?.courses ?? []).map((c) => ({ value: c.id, label: c.title })),
+    [options.data],
   );
 
   const packageOptions = useMemo(
-    () => (packages.data ?? []).map((p) => ({ value: p.id, label: p.name })),
-    [packages.data],
+    () => (options.data?.courses.find((c) => c.id === onlyCourseId)?.packages ?? [])
+      .map((p) => ({ value: p.id, label: p.name })),
+    [options.data, onlyCourseId],
   );
 
-  const handleSearch = () => {
-    setApplied({
+  const draft: StudentEmailQuery = {
       courseIds,
       packageIds,
       status,
@@ -85,8 +85,9 @@ export default function StudentEmailExportPage() {
       // cả ngày 31, chứ không phải cắt lúc 00:00 sáng hôm đó.
       from: range?.[0] ? range[0].startOf("day").toISOString() : undefined,
       to: range?.[1] ? range[1].add(1, "day").startOf("day").toISOString() : undefined,
-    });
   };
+  const dirty = applied !== null && JSON.stringify(applied) !== JSON.stringify(draft);
+  const handleSearch = () => setApplied(draft);
 
   const rows = query.data?.rows ?? [];
   const emails = useMemo(() => uniqueEmails(rows), [rows]);
@@ -144,22 +145,23 @@ export default function StudentEmailExportPage() {
   return (
     <div>
       <PageHeader
-        title="Xuất mail học viên"
-        description="Lọc theo khoá, gói, trạng thái và khoảng thời gian tham gia — rồi copy hoặc tải CSV."
+        title="Danh sách sinh viên & email"
+        description="Báo cáo chỉ đọc: lọc theo khoá, gói, trạng thái và ngày tham gia; copy email hoặc tải CSV."
       />
 
       <Card size="small" style={{ marginBottom: 16 }}>
-        <Space wrap size={12} style={{ width: "100%" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, width: "100%" }}>
           <Select
             mode="multiple"
             allowClear
             showSearch
             optionFilterProp="label"
             placeholder="Khoá học (bỏ trống = tất cả)"
-            style={{ minWidth: 320 }}
+            style={{ width: isMobile ? "100%" : 320, minWidth: 0 }}
             maxTagCount="responsive"
             options={courseOptions}
-            loading={courses.isLoading}
+            loading={options.isLoading}
+            disabled={options.isLoading || !!options.error}
             value={courseIds}
             onChange={(v) => {
               setCourseIds(v);
@@ -173,21 +175,23 @@ export default function StudentEmailExportPage() {
             placeholder={
               onlyCourseId ? "Gói (bỏ trống = mọi gói)" : "Chọn đúng 1 khoá để lọc theo gói"
             }
-            style={{ minWidth: 260 }}
+            style={{ width: isMobile ? "100%" : 260, minWidth: 0 }}
             maxTagCount="responsive"
             options={packageOptions}
-            disabled={!onlyCourseId}
-            loading={packages.isLoading}
+            disabled={!onlyCourseId || options.isLoading || !!options.error}
+            loading={options.isLoading}
             value={packageIds}
             onChange={setPackageIds}
           />
           <Select
-            style={{ width: 180 }}
+            style={{ width: isMobile ? "100%" : 180 }}
             options={STATUS_OPTIONS}
             value={status}
             onChange={setStatus}
           />
           <DatePicker.RangePicker
+            style={{ width: isMobile ? "100%" : undefined, minWidth: 0 }}
+            allowEmpty={[true, true]}
             format="DD/MM/YYYY"
             placeholder={["Từ ngày", "Đến ngày"]}
             value={range as never}
@@ -195,13 +199,26 @@ export default function StudentEmailExportPage() {
           />
           <Button
             type="primary"
+            block={isMobile}
             icon={<SearchOutlined />}
             loading={query.isFetching}
+            disabled={options.isLoading || !!options.error}
             onClick={handleSearch}
           >
             Lọc
           </Button>
-        </Space>
+        </div>
+
+        {options.error && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginTop: 12 }}
+            message="Không thể tải danh mục khoá và gói"
+            description={adminErrorMessage(options.error)}
+            action={<Button onClick={() => void options.refetch()}>Thử lại</Button>}
+          />
+        )}
 
         {packageIds.length > 0 && (
           <Alert
@@ -217,9 +234,9 @@ export default function StudentEmailExportPage() {
         )}
       </Card>
 
-      {applied === null ? (
+      {applied === null || dirty ? (
         <Card>
-          <Empty description="Chọn bộ lọc rồi bấm “Lọc” để xem danh sách." />
+          <Empty description={dirty ? "Bộ lọc đã thay đổi. Bấm “Lọc” để cập nhật danh sách." : "Chọn bộ lọc rồi bấm “Lọc” để xem danh sách."} />
         </Card>
       ) : query.isLoading ? (
         <Card>
