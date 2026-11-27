@@ -6,5 +6,5 @@
 ## 2. Verify
 - [x] 2.1 Focused tests and OpenSpec validation.
 - [x] 2.2 Required Admin build and backend verify.
-- [ ] 2.3 Review concrete changes and request release approval after validation.
-- [ ] 2.4 Release and live verification after approval.
+- [x] 2.3 Review concrete changes and request release approval after validation.
+- [x] 2.4 Release and live verification after approval.
