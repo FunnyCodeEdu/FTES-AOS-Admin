@@ -32,42 +32,15 @@ import {
   type StudentEmailView,
 } from "../api/courses.api";
 import { useBulkEnrollPanel } from "./bulkEnroll";
+import { CourseStudentRosterTab } from "./CourseStudentRosterTab";
+import { buildEmailArray, filterStudents } from "./courseStudentRoster";
+export { buildEmailArray, buildEmailList, filterStudents } from "./courseStudentRoster";
 
 interface CourseStudentsTabProps {
   courseId: string;
   /** Cách bán của khoá — khoá PACKAGE phải chọn gói khi thêm học viên (quyền nằm ở gói, không ở enrollment). */
   saleMode?: CourseType;
-}
-
-/** Lọc roster client-side theo username hoặc email (không phân biệt hoa thường). */
-export function filterStudents(
-  students: StudentEmailView[],
-  query: string
-): StudentEmailView[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return students;
-  return students.filter(
-    (s) =>
-      s.username.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)
-  );
-}
-
-/** Mảng email unique, giữ thứ tự (bỏ email rỗng/trùng). Nguồn chân lý cho cả chuỗi copy lẫn ĐẾM. */
-export function buildEmailArray(students: StudentEmailView[]): string[] {
-  const seen = new Set<string>();
-  const emails: string[] = [];
-  for (const s of students) {
-    const email = s.email?.trim();
-    if (!email || seen.has(email)) continue;
-    seen.add(email);
-    emails.push(email);
-  }
-  return emails;
-}
-
-/** Chuỗi email để copy: unique, giữ thứ tự, nối bằng ", ". */
-export function buildEmailList(students: StudentEmailView[]): string {
-  return buildEmailArray(students).join(", ");
+  readOnly?: boolean;
 }
 
 const columns: ColumnsType<StudentEmailView> = [
@@ -85,7 +58,11 @@ const columns: ColumnsType<StudentEmailView> = [
   },
 ];
 
-export function CourseStudentsTab({ courseId, saleMode }: CourseStudentsTabProps) {
+export function CourseStudentsTab(props: CourseStudentsTabProps) {
+  return props.readOnly ? <CourseStudentRosterTab courseId={props.courseId} /> : <ManageCourseStudentsTab {...props} />;
+}
+
+function ManageCourseStudentsTab({ courseId, saleMode }: CourseStudentsTabProps) {
   const { data, isLoading, isError, error, refetch } = useCourseStudents(courseId);
   const isMobile = useIsMobile();
   const [search, setSearch] = useState("");

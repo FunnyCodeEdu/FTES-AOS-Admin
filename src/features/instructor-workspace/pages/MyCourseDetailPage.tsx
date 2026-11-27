@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Alert, Button, Card, Skeleton, Tabs, Typography } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { PermissionScopeContext } from "../../../shared/permissions";
@@ -8,6 +8,7 @@ import { LessonListTab } from "../../academic/lessons/components/LessonListTab";
 import { PricingTab } from "../../academic/courses/components/PricingTab";
 import { CoursePreviewDefaultConfig } from "../../academic/lessons/components/CoursePreviewDefaultConfig";
 import { CourseChallengeBankTab } from "../../academic/challenge-bank/components/CourseChallengeBankTab";
+import { CourseStudentsTab } from "../../academic/courses/components/CourseStudentsTab";
 
 /**
  * Chi tiết khoá của tôi — key off OWNERSHIP (instructor_id) chứ KHÔNG phải COURSE-scope grant.
@@ -17,6 +18,7 @@ import { CourseChallengeBankTab } from "../../academic/challenge-bank/components
  */
 function CourseWorkspace({ courseId }: { courseId: string }) {
   const { data: course, isLoading, isError, error, refetch } = useManagedCourse(courseId);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // canManage = "BE đã cho tôi đọc bản manage của khoá này".
   //
@@ -55,6 +57,7 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
   // (gồm soạn thực hành theo bài), Giá & gói, Học thử.
   const items = [
     { key: "info", label: "Tổng quan", children: <CourseInfoTab course={course} readOnly={readOnly} canPublish={canPublish} /> },
+    { key: "students", label: "Học viên", children: <CourseStudentsTab courseId={course.id} readOnly /> },
     { key: "lessons", label: "Bài học", children: <LessonListTab course={course} /> },
     { key: "pricing", label: "Giá & gói", children: <PricingTab course={course} readOnly={readOnly} /> },
     ...(canManage
@@ -82,7 +85,11 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
             course.publish> vẫn được thoả bằng grant COURSE-scope nếu giảng viên có (backward compat);
             owner thuần đi qua readOnly prop (vd CourseInfoTab drive Save off readOnly). */}
         <PermissionScopeContext.Provider value={{ type: "COURSE", id: course.id }}>
-          <Tabs items={items} />
+          <Tabs items={items}
+            activeKey={items.some(item => item.key === searchParams.get("tab")) ? searchParams.get("tab")! : "info"}
+            onChange={tab => setSearchParams(prev => {
+              const next = new URLSearchParams(prev); next.set("tab", tab); return next;
+            }, { replace: true })} />
         </PermissionScopeContext.Provider>
       </Card>
     </div>

@@ -370,7 +370,7 @@ export interface CourseStudentsView {
 
 /**
  * Roster học viên của 1 course. Endpoint report LIVE, KHÔNG dưới /admin nên dùng coreClient:
- * GET /api/v1/courses/admin/reports/courses/{id}/students (quyền BE admin.course.manage).
+ * GET /api/v1/courses/admin/reports/courses/{id}/students (owner, course.manage scope/global hoặc admin.course.manage).
  * PII (email) — không log, không đưa vào URL/query.
  */
 export function useCourseStudents(courseId: string | undefined) {
