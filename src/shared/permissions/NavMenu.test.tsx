@@ -36,6 +36,25 @@ function navKeys(items: ReturnType<typeof useNavItems>): string[] {
   return items.map((i) => String(i?.key));
 }
 
+describe("installment debt access", () => {
+  it("guards the debt report with commerce read and exposes its nav to commerce readers", () => {
+    const route = routeRegistry.find((r) => r.path === "/commerce/installments");
+    expect(route?.requiredPermissions).toEqual(["admin.commerce.read"]);
+    useMeMock.mockReturnValue(meWith(["admin.commerce.read"]));
+    const h = renderHook(() => useNavItems(routeRegistry));
+    const leaves = h.result.current.flatMap((item) => item && "children" in item
+      ? (item.children ?? []).map((child) => String(child?.key)) : [String(item?.key)]);
+    expect(leaves).toContain("/commerce/installments"); h.unmount();
+  });
+  it("does not disclose debt reports to report-only mentors despite accidental commerce grants", () => {
+    useMeMock.mockReturnValue(meWith(["analytics.market.view", "analytics.market.readonly", "admin.commerce.read"]));
+    const h = renderHook(() => useNavItems(routeRegistry));
+    const leaves = h.result.current.flatMap((item) => item && "children" in item
+      ? (item.children ?? []).map((child) => String(child?.key)) : [String(item?.key)]);
+    expect(leaves).not.toContain("/commerce/installments"); h.unmount();
+  });
+});
+
 describe("route guard Gamification (/gamification/*)", () => {
   const gamiRoutes = routeRegistry.filter((r) => r.path.startsWith("/gamification/"));
 

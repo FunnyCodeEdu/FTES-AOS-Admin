@@ -83,6 +83,7 @@ export default function SupportIssueQueuePage() {
       render: (_, row) => (
         <Space direction="vertical" size={0}>
           <Typography.Text strong>{row.title}</Typography.Text>
+          {row.context?.purpose === "COURSE_CONSULTATION" ? <Tag color="blue">Tư vấn khóa học</Tag> : null}
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {row.reporterEmail || row.reporterUsername || row.reporterId}
           </Typography.Text>
@@ -175,7 +176,7 @@ export default function SupportIssueQueuePage() {
       />
 
       <Drawer
-        title="Chi tiết báo lỗi"
+        title={selected?.context?.purpose === "COURSE_CONSULTATION" ? "Tư vấn khóa học" : "Chi tiết báo lỗi"}
         width={640}
         open={!!selected}
         onClose={() => setSelected(null)}
@@ -211,14 +212,14 @@ export default function SupportIssueQueuePage() {
               />
             </div>
             <div>
-              <Typography.Text strong>Ghi chú nội bộ</Typography.Text>
+              <Typography.Text strong>{selected?.context?.purpose === "COURSE_CONSULTATION" ? "Phản hồi cho học viên (hiển thị trong khung tư vấn)" : "Ghi chú nội bộ"}</Typography.Text>
               <Input.TextArea
                 rows={5}
                 maxLength={2000}
                 showCount
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                placeholder="Nguyên nhân, cách xử lý hoặc thông tin cần theo dõi thêm"
+                placeholder={selected?.context?.purpose === "COURSE_CONSULTATION" ? "Nhập câu trả lời tư vấn cho học viên" : "Nguyên nhân, cách xử lý hoặc thông tin cần theo dõi thêm"}
                 style={{ marginTop: 8 }}
               />
             </div>

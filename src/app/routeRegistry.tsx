@@ -70,6 +70,7 @@ import LessonEditPage from "../features/academic/lessons/pages/LessonEditPage";
 import MentorConsolePage from "../features/academic/ai-assist/pages/MentorConsolePage";
 import CommerceLandingPage from "../features/commerce/dashboard/pages/CommerceLandingPage";
 import OrderListPage from "../features/commerce/orders/pages/OrderListPage";
+import InstallmentDebtPage from "../features/commerce/installments/pages/InstallmentDebtPage";
 import OrderDetailPage from "../features/commerce/orders/pages/OrderDetailPage";
 import ReconciliationPage from "../features/commerce/payments/pages/ReconciliationPage";
 import RevenuePage from "../features/commerce/revenue/pages/RevenuePage";
@@ -495,6 +496,13 @@ export const routeRegistry: RouteDefinition[] = [
     layout: "admin",
     requiredPermissions: ["admin.commerce.read"],
     nav: { label: "Đơn hàng", icon: <ShoppingCartOutlined />, group: "Thương mại" },
+  },
+  {
+    path: "/commerce/installments",
+    element: <InstallmentDebtPage />,
+    layout: "admin",
+    requiredPermissions: ["admin.commerce.read"],
+    nav: { label: "Trả góp & công nợ", icon: <DollarOutlined />, group: "Thương mại" },
   },
   {
     path: "/commerce/orders/:id",
