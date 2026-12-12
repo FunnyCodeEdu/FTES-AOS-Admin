@@ -10,15 +10,19 @@ import type { Banner, BannerPlacement } from "../shared/types";
 import type { TableProps } from "antd";
 
 const PLACEMENT_OPTIONS: { label: string; value: BannerPlacement }[] = [
+  { label: "Danh sách khóa học", value: "courses" },
+  { label: "Đầu trang chủ", value: "HOME_TOP" },
   { label: "Home Hero", value: "home-hero" },
   { label: "Sidebar", value: "sidebar" },
   { label: "Subject Top", value: "subject-top" },
 ];
 
 const STATUS_OPTIONS = [
-  { label: "Active", value: "active" },
-  { label: "Scheduled", value: "scheduled" },
-  { label: "Expired", value: "expired" },
+  { label: "Đang hiển thị", value: "ACTIVE" },
+  { label: "Chờ hiển thị", value: "SCHEDULED" },
+  { label: "Bản nháp", value: "DRAFT" },
+  { label: "Tạm dừng", value: "PAUSED" },
+  { label: "Hết hạn", value: "EXPIRED" },
 ];
 
 export default function BannersPage() {
@@ -100,7 +104,8 @@ export default function BannersPage() {
     {
       title: "Preview",
       render: (_: unknown, record: Banner) => (
-        <BannerPlacementPreview placement={record.position} imageUrl={record.imageUrl} />
+        <BannerPlacementPreview placement={record.position} imageUrl={record.imageUrl}
+          title={record.title} subtitle={record.subtitle} ctaText={record.ctaText} theme={record.theme} />
       ),
     },
     {
@@ -122,7 +127,7 @@ export default function BannersPage() {
 
   return (
     <div>
-      <Typography.Title level={3}>Banner Management</Typography.Title>
+      <Typography.Title level={3}>Quản lý banner</Typography.Title>
       <Card style={{ marginBottom: 16 }}>
         <Space wrap>
           <Input

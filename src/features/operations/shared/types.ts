@@ -46,8 +46,8 @@ export interface BroadcastPreview {
   sample: { id: string; fullName: string; email: string }[];
 }
 
-export type BannerPlacement = "home-hero" | "sidebar" | "subject-top";
-export type BannerStatus = "active" | "scheduled" | "expired";
+export type BannerPlacement = "courses" | "HOME_TOP" | "home-hero" | "sidebar" | "subject-top";
+export type BannerStatus = "ACTIVE" | "DRAFT" | "SCHEDULED" | "PAUSED" | "EXPIRED";
 
 export interface Banner {
   id: string;
