@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, ColorPicker, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography, Upload, message } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
-import { uploadBannerImage } from "../api/banners.api";
+import { getBannerImageCapabilities, uploadBannerImage } from "../api/banners.api";
 import type { Banner, BannerPlacement } from "../shared/types";
 
 interface Props {
@@ -32,6 +32,7 @@ export function BannerFormModal({ open, banner, onClose, onSubmit, confirmLoadin
   const [form] = Form.useForm();
   const [uploading, setUploading] = useState(false);
   const [removeBackground, setRemoveBackground] = useState(false);
+  const [backgroundRemovalAvailable, setBackgroundRemovalAvailable] = useState(false);
   const [imagePending, setImagePending] = useState(false);
   const [retry, setRetry] = useState(0);
   const [mobile, setMobile] = useState(false);
@@ -48,8 +49,18 @@ export function BannerFormModal({ open, banner, onClose, onSubmit, confirmLoadin
       activeFrom: banner?.activeFrom ? dayjs(banner.activeFrom) : null,
       activeTo: banner?.activeTo ? dayjs(banner.activeTo) : null,
     });
-    setImagePending(false); setRetry(0); setRemoveBackground(false);
+    setImagePending(false); setRetry(0); setRemoveBackground(false); setMobile(false);
   }, [open, banner, form]);
+
+  useEffect(() => {
+    if (!open) return;
+    let mounted = true;
+    setBackgroundRemovalAvailable(false);
+    getBannerImageCapabilities()
+      .then((result) => { if (mounted) setBackgroundRemovalAvailable(result.backgroundRemovalAvailable); })
+      .catch(() => { if (mounted) setBackgroundRemovalAvailable(false); });
+    return () => { mounted = false; };
+  }, [open]);
 
   useEffect(() => {
     if (!imagePending || !open || retry >= 18) return;
@@ -96,7 +107,11 @@ export function BannerFormModal({ open, banner, onClose, onSubmit, confirmLoadin
       <Form.Item label="Ảnh chính" extra="PNG, JPEG hoặc WebP tối đa 10MB; ảnh được lưu trên cloud.">
         <Space wrap><Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={selectImage}>
           <Button icon={<UploadOutlined />} loading={uploading}>Tải ảnh lên</Button>
-        </Upload><Switch checked={removeBackground} onChange={setRemoveBackground} /><span>Xóa phông khi tải lên</span></Space>
+        </Upload><Switch checked={removeBackground} disabled={!backgroundRemovalAvailable}
+          onChange={setRemoveBackground} /><span>Xóa phông khi tải lên</span></Space>
+        {!backgroundRemovalAvailable ? <Typography.Text type="secondary" style={{ display: "block", marginTop: 6 }}>
+          Xóa phông chưa được cấu hình. Bạn vẫn có thể tải ảnh bình thường.
+        </Typography.Text> : null}
       </Form.Item>
       <Form.Item label="URL ảnh" name="imageUrl" rules={[{ required: true, message: "Vui lòng tải ảnh hoặc nhập URL" }]}><Input placeholder="https://..." /></Form.Item>
       <Form.Item label="Link" name="linkUrl"><Input /></Form.Item>
