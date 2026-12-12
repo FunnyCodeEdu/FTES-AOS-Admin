@@ -146,6 +146,11 @@ export async function uploadBannerImage(file: File, removeBackground: boolean) {
   return response.data;
 }
 
+export async function getBannerImageCapabilities() {
+  const response = await apiClient.get<{ backgroundRemovalAvailable: boolean }>("/banners/image-capabilities");
+  return response.data;
+}
+
 // Remap FE input → BE BannerController DTO fields.
 // placement←position, sortOrder←order, startsAt←activeFrom, endsAt←activeTo.
 // subtitle/ctaText/theme map 1:1 (banner-slider-enrichment).
