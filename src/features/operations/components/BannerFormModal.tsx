@@ -1,184 +1,144 @@
-import { useEffect } from "react";
-import { DatePicker, Form, Input, InputNumber, Modal, Select, Typography } from "antd";
+import { useEffect, useState } from "react";
+import { Button, ColorPicker, DatePicker, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography, Upload, message } from "antd";
+import { UploadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { uploadBannerImage } from "../api/banners.api";
 import type { Banner, BannerPlacement } from "../shared/types";
 
-interface BannerFormModalProps {
-  open: boolean;
-  banner?: Banner | null;
-  onClose: () => void;
-  onSubmit: (values: {
-    title: string;
-    imageUrl: string;
-    linkUrl?: string;
-    position: BannerPlacement;
-    order: number;
-    activeFrom?: string;
-    activeTo?: string;
-    subtitle?: string;
-    ctaText?: string;
-    theme?: string;
-  }) => void;
+interface Props {
+  open: boolean; banner?: Banner | null; onClose: () => void;
+  onSubmit: (values: { title: string; imageUrl: string; linkUrl?: string;
+    position: BannerPlacement; order: number; activeFrom?: string; activeTo?: string;
+    subtitle?: string; ctaText?: string; theme?: string }) => void;
   confirmLoading?: boolean;
 }
-
-const PLACEMENT_OPTIONS: { label: string; value: BannerPlacement }[] = [
+const DEFAULT_THEME = "linear-gradient(135deg, #3F51B5 0%, #5C6BC0 60%, #7986CB 100%)";
+const PRESETS = [
+  ["FTES", DEFAULT_THEME], ["Xanh", "linear-gradient(135deg, #075985, #2563eb)"],
+  ["Tím", "linear-gradient(135deg, #581c87, #7c3aed)"],
+  ["Hồng", "linear-gradient(135deg, #9d174d, #db2777)"],
+  ["Lục", "linear-gradient(135deg, #065f46, #059669)"],
+  ["Cam", "linear-gradient(135deg, #9a3412, #ea580c)"],
+];
+const PLACEMENTS: { label: string; value: BannerPlacement }[] = [
+  { label: "Danh sách khóa học", value: "courses" },
+  { label: "Đầu trang chủ", value: "HOME_TOP" },
   { label: "Home Hero", value: "home-hero" },
   { label: "Sidebar", value: "sidebar" },
   { label: "Subject Top", value: "subject-top" },
 ];
 
-const DEFAULT_THEME = "linear-gradient(135deg, #1677ff 0%, #6f42c1 100%)";
-
-export function BannerFormModal({ open, banner, onClose, onSubmit, confirmLoading }: BannerFormModalProps) {
+export function BannerFormModal({ open, banner, onClose, onSubmit, confirmLoading }: Props) {
   const [form] = Form.useForm();
-  const isEdit = !!banner;
+  const [uploading, setUploading] = useState(false);
+  const [removeBackground, setRemoveBackground] = useState(false);
+  const [imagePending, setImagePending] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [mobile, setMobile] = useState(false);
+  const [startColor, setStartColor] = useState("#3F51B5");
+  const [endColor, setEndColor] = useState("#7986CB");
 
   useEffect(() => {
-    if (open) {
-      form.setFieldsValue({
-        title: banner?.title ?? "",
-        imageUrl: banner?.imageUrl ?? "",
-        linkUrl: banner?.linkUrl ?? "",
-        position: banner?.position ?? "home-hero",
-        order: banner?.order ?? 1,
-        activeFrom: banner?.activeFrom ? dayjs(banner.activeFrom) : null,
-        activeTo: banner?.activeTo ? dayjs(banner.activeTo) : null,
-        subtitle: banner?.subtitle ?? "",
-        ctaText: banner?.ctaText ?? "",
-        theme: banner?.theme ?? "",
-      });
-    }
+    if (!open) return;
+    form.setFieldsValue({
+      title: banner?.title ?? "", subtitle: banner?.subtitle ?? "",
+      imageUrl: banner?.imageUrl ?? "", linkUrl: banner?.linkUrl ?? "",
+      ctaText: banner?.ctaText ?? "", theme: banner?.theme ?? "",
+      position: banner?.position ?? "courses", order: banner?.order ?? 0,
+      activeFrom: banner?.activeFrom ? dayjs(banner.activeFrom) : null,
+      activeTo: banner?.activeTo ? dayjs(banner.activeTo) : null,
+    });
+    setImagePending(false); setRetry(0); setRemoveBackground(false);
   }, [open, banner, form]);
 
-  // Live preview values.
-  const themeValue = Form.useWatch("theme", form);
-  const titleValue = Form.useWatch("title", form);
-  const subtitleValue = Form.useWatch("subtitle", form);
-  const ctaValue = Form.useWatch("ctaText", form);
-  const imageValue = Form.useWatch("imageUrl", form);
-  const previewBackground = themeValue || DEFAULT_THEME;
+  useEffect(() => {
+    if (!imagePending || !open || retry >= 18) return;
+    const timer = window.setInterval(() => setRetry((n) => n + 1), 10000);
+    return () => window.clearInterval(timer);
+  }, [imagePending, open, retry]);
 
-  const handleOk = () => {
-    form.validateFields().then((values) => {
-      onSubmit({
-        ...values,
-        activeFrom: values.activeFrom?.toISOString(),
-        activeTo: values.activeTo?.toISOString(),
-      });
-    });
-  };
-
-  return (
-    <Modal
-      open={open}
-      title={isEdit ? "Sửa banner" : "Tạo banner"}
-      onCancel={onClose}
-      onOk={handleOk}
-      confirmLoading={confirmLoading}
-      okText={isEdit ? "Lưu" : "Tạo"}
-      cancelText="Huỷ"
-      width={640}
-    >
-      <Form form={form} layout="vertical">
-        <Form.Item label="Tiêu đề" name="title" rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}>
-          <Input />
-        </Form.Item>
-        <Form.Item label="Phụ đề" name="subtitle">
-          <Input.TextArea rows={2} maxLength={255} showCount placeholder="Mô tả ngắn hiển thị dưới tiêu đề" />
-        </Form.Item>
-        <Form.Item label="URL ảnh" name="imageUrl" rules={[{ required: true, message: "Vui lòng nhập URL ảnh" }]}>
-          <Input placeholder="https://cdn.ftes.vn/banners/..." />
-        </Form.Item>
-        <Form.Item label="Link" name="linkUrl">
-          <Input />
-        </Form.Item>
-        <Form.Item label="Nút CTA" name="ctaText">
-          <Input maxLength={80} placeholder="XEM CHI TIẾT" />
-        </Form.Item>
-        <Form.Item
-          label="Theme (CSS gradient/background)"
-          name="theme"
-          extra="Chuỗi CSS background, vd: linear-gradient(135deg, #1677ff, #6f42c1)"
-        >
-          <Input placeholder={DEFAULT_THEME} />
-        </Form.Item>
-        <Form.Item label="Xem trước theme">
-          <div
-            style={{
-              background: previewBackground,
-              height: 64,
-              borderRadius: 8,
-              border: "1px solid #f0f0f0",
-            }}
-          />
-        </Form.Item>
-        <Form.Item label="Vị trí" name="position" rules={[{ required: true }]}>
-          <Select options={PLACEMENT_OPTIONS} />
-        </Form.Item>
-        <Form.Item label="Thứ tự" name="order" rules={[{ required: true }]}>
-          <InputNumber min={0} style={{ width: "100%" }} />
-        </Form.Item>
-        <Form.Item label="Hiệu lực từ" name="activeFrom">
-          <DatePicker showTime style={{ width: "100%" }} />
-        </Form.Item>
-        <Form.Item label="Hiệu lực đến" name="activeTo">
-          <DatePicker showTime style={{ width: "100%" }} />
-        </Form.Item>
-
-        <Form.Item label="Xem trước slide">
-          <div
-            style={{
-              background: previewBackground,
-              borderRadius: 12,
-              padding: 24,
-              minHeight: 140,
-              display: "flex",
-              alignItems: "center",
-              gap: 16,
-              color: "#fff",
-              overflow: "hidden",
-            }}
-          >
-            {imageValue ? (
-              <img
-                src={imageValue}
-                alt="banner"
-                style={{ height: 96, borderRadius: 8, objectFit: "cover" }}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.display = "none";
-                }}
-              />
-            ) : null}
-            <div style={{ flex: 1 }}>
-              <Typography.Title level={4} style={{ color: "#fff", margin: 0 }}>
-                {titleValue || "Tiêu đề banner"}
-              </Typography.Title>
-              {subtitleValue ? (
-                <Typography.Paragraph style={{ color: "rgba(255,255,255,0.85)", margin: "8px 0 0" }}>
-                  {subtitleValue}
-                </Typography.Paragraph>
-              ) : null}
-              {ctaValue ? (
-                <span
-                  style={{
-                    display: "inline-block",
-                    marginTop: 12,
-                    padding: "6px 16px",
-                    background: "#fff",
-                    color: "#1f1f1f",
-                    borderRadius: 999,
-                    fontWeight: 600,
-                    fontSize: 13,
-                  }}
-                >
-                  {ctaValue}
-                </span>
-              ) : null}
-            </div>
+  const theme = Form.useWatch("theme", form);
+  const title = Form.useWatch("title", form);
+  const subtitle = Form.useWatch("subtitle", form);
+  const cta = Form.useWatch("ctaText", form);
+  const image = Form.useWatch("imageUrl", form);
+  function setGradient(first: string, last: string) {
+    setStartColor(first); setEndColor(last);
+    form.setFieldValue("theme", `linear-gradient(135deg, ${first}, ${last})`);
+  }
+  async function selectImage(file: File) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      message.error("Chọn ảnh PNG, JPEG hoặc WebP tối đa 10MB"); return false;
+    }
+    setUploading(true);
+    try {
+      const result = await uploadBannerImage(file, removeBackground);
+      form.setFieldValue("imageUrl", result.imageUrl);
+      setImagePending(result.backgroundRemovalPending);
+      setRetry(0);
+      message.success(result.backgroundRemovalPending ? "Đã tải ảnh lên; đang xóa phông" : "Đã tải ảnh lên cloud");
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Tải ảnh thất bại");
+    } finally { setUploading(false); }
+    return false;
+  }
+  async function save() {
+    if (uploading || imagePending) { message.warning("Chờ ảnh xử lý xong rồi lưu banner"); return; }
+    const values = await form.validateFields();
+    onSubmit({ ...values, activeFrom: values.activeFrom?.toISOString(), activeTo: values.activeTo?.toISOString() });
+  }
+  return <Modal open={open} title={banner ? "Sửa banner" : "Tạo banner"} onCancel={onClose}
+    onOk={save} confirmLoading={confirmLoading || uploading} okButtonProps={{ disabled: uploading || imagePending }}
+    okText={banner ? "Lưu" : "Tạo"} cancelText="Huỷ" width={900}>
+    <Form form={form} layout="vertical">
+      <Form.Item label="Tiêu đề" name="title" rules={[{ required: true, message: "Vui lòng nhập tiêu đề" }]}><Input maxLength={200} /></Form.Item>
+      <Form.Item label="Phụ đề" name="subtitle"><Input.TextArea rows={2} maxLength={255} showCount /></Form.Item>
+      <Form.Item label="Ảnh chính" extra="PNG, JPEG hoặc WebP tối đa 10MB; ảnh được lưu trên cloud.">
+        <Space wrap><Upload accept="image/png,image/jpeg,image/webp" showUploadList={false} beforeUpload={selectImage}>
+          <Button icon={<UploadOutlined />} loading={uploading}>Tải ảnh lên</Button>
+        </Upload><Switch checked={removeBackground} onChange={setRemoveBackground} /><span>Xóa phông khi tải lên</span></Space>
+      </Form.Item>
+      <Form.Item label="URL ảnh" name="imageUrl" rules={[{ required: true, message: "Vui lòng tải ảnh hoặc nhập URL" }]}><Input placeholder="https://..." /></Form.Item>
+      <Form.Item label="Link" name="linkUrl"><Input /></Form.Item>
+      <Form.Item label="Nút CTA" name="ctaText"><Input maxLength={80} placeholder="XEM CHI TIẾT" /></Form.Item>
+      <Form.Item label="Màu nền" extra="Chọn mẫu hoặc chọn hai màu để tạo gradient.">
+        <Space wrap>{PRESETS.map(([name, value]) => <Button size="small" key={name} onClick={() => form.setFieldValue("theme", value)}>
+          <span style={{ display: "inline-block", width: 14, height: 14, borderRadius: 4, marginRight: 6,
+            background: value, verticalAlign: "middle" }} />{name}</Button>)}</Space>
+        <Space style={{ display: "flex", marginTop: 12 }}><span>Màu đầu</span>
+          <ColorPicker value={startColor} onChangeComplete={(c) => setGradient(c.toHexString(), endColor)} />
+          <span>Màu cuối</span><ColorPicker value={endColor} onChangeComplete={(c) => setGradient(startColor, c.toHexString())} />
+        </Space>
+      </Form.Item>
+      <Form.Item label="CSS nền tùy chỉnh" name="theme"><Input placeholder={DEFAULT_THEME} maxLength={160} /></Form.Item>
+      <Form.Item label="Vị trí" name="position" rules={[{ required: true }]}><Select options={PLACEMENTS} /></Form.Item>
+      <Form.Item label="Thứ tự" name="order" rules={[{ required: true }]}><InputNumber min={0} style={{ width: "100%" }} /></Form.Item>
+      <Form.Item label="Hiệu lực từ" name="activeFrom"><DatePicker showTime style={{ width: "100%" }} /></Form.Item>
+      <Form.Item label="Hiệu lực đến" name="activeTo"><DatePicker showTime style={{ width: "100%" }} /></Form.Item>
+      <Space style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+        <Typography.Text strong>Preview như banner ở trang khóa học</Typography.Text>
+        <Space><span>Mobile</span><Switch checked={mobile} onChange={setMobile} /></Space>
+      </Space>
+      <div style={{ maxWidth: mobile ? 380 : undefined, margin: "0 auto" }}>
+        <div style={{ minHeight: 300, display: "flex", flexDirection: mobile ? "column" : "row-reverse",
+          alignItems: "center", gap: 20, overflow: "hidden", borderRadius: 16, padding: "30px 35px",
+          color: "#fff", background: theme || DEFAULT_THEME }}>
+          <div style={{ width: mobile ? "100%" : "50%", display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ fontSize: 24, fontWeight: 700, lineHeight: 1.3 }}>{title || "Tiêu đề banner"}</div>
+            {subtitle ? <div style={{ fontSize: 14, opacity: 0.85 }}>{subtitle}</div> : null}
+            <span style={{ width: "fit-content", border: "2px solid white", borderRadius: 999,
+              padding: "4px 16px", fontSize: 12, fontWeight: 700 }}>{cta || "Xem chi tiết"}</span>
           </div>
-        </Form.Item>
-      </Form>
-    </Modal>
-  );
+          {image ? <div style={{ width: "45%", display: mobile ? "none" : "flex", justifyContent: "center" }}>
+            <img key={`${image}-${retry}`} src={imagePending && retry ? `${image}${image.includes("?") ? "&" : "?"}previewRetry=${retry}` : image}
+              alt="Ảnh chính banner" onLoad={() => setImagePending(false)}
+              style={{ maxWidth: "100%", maxHeight: 280, objectFit: "contain" }} />
+          </div> : null}
+        </div>
+      </div>
+      {imagePending ? <Typography.Text type="warning">{retry >= 18
+        ? "Xóa phông chưa hoàn tất. Hãy tải lại ảnh hoặc thử ảnh khác."
+        : "Đang xóa phông. Preview tự tải lại; chỉ lưu sau khi ảnh hiện."}</Typography.Text> : null}
+    </Form>
+  </Modal>;
 }
