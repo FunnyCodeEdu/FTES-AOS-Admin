@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { Alert, Button, Card, Select, Space, Tag, Typography, message } from "antd";
+import { Alert, Button, Card, Input, Modal, Select, Space, Tag, Typography, message } from "antd";
 import {
   CloudUploadOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  EditOutlined,
   InfoCircleOutlined,
   ReloadOutlined,
   RollbackOutlined,
@@ -22,6 +23,7 @@ import {
   useClips,
   useDeleteClip,
   usePublishClip,
+  useRenameClip,
   useUnpublishClip,
 } from "../api/shortvideo.api";
 import { ClipDetailDrawer } from "./ClipDetailDrawer";
@@ -55,6 +57,8 @@ export function ClipStudioPanel() {
   // suốt trong lúc clip đổi trạng thái (cắt xong, publish, gỡ). Có ID thì đọc lại được bản mới.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Clip | null>(null);
+  const [renaming, setRenaming] = useState<Clip | null>(null);
+  const [title, setTitle] = useState("");
 
   const { data, isLoading, isFetching, isError, error, refetch } = useClips({
     status,
@@ -64,6 +68,7 @@ export function ClipStudioPanel() {
   });
   const deleteClip = useDeleteClip();
   const publishClip = usePublishClip();
+  const renameClip = useRenameClip();
   const unpublishClip = useUnpublishClip();
 
   // Tên khoá để bảng không hiện UUID trần. Dùng lại đúng nguồn của `CourseSelect` nên không
@@ -165,6 +170,34 @@ export function ClipStudioPanel() {
     </Button>
   );
 
+  const renameButton = (clip: Clip, block = false) => (
+    <Can permissions={MANAGE}>
+      <Button
+        size={block ? "large" : "small"}
+        block={block}
+        icon={<EditOutlined />}
+        onClick={() => {
+          renameClip.reset();
+          setTitle(clip.title ?? "");
+          setRenaming(clip);
+        }}
+      >
+        Đổi tiêu đề
+      </Button>
+    </Can>
+  );
+
+  const saveTitle = () => {
+    const nextTitle = title.trim();
+    if (!renaming || !nextTitle || nextTitle.length > 300 || renameClip.isPending) return;
+    renameClip.mutate({ id: renaming.id, title: nextTitle }, {
+      onSuccess: () => {
+        message.success("Đã đổi tiêu đề clip");
+        setRenaming(null);
+      },
+    });
+  };
+
   const deleteButton = (clip: Clip, block = false) => (
     <Can permissions={MANAGE}>
       <Button
@@ -231,10 +264,11 @@ export function ClipStudioPanel() {
     {
       title: "Thao tác",
       key: "action",
-      width: 400,
+      width: 460,
       render: (_v, clip) => (
-        <Space onClick={(e) => e.stopPropagation()}>
+        <Space wrap onClick={(e) => e.stopPropagation()}>
           {detailButton(clip)}
+          {renameButton(clip)}
           {downloadButton(clip)}
           {publishButton(clip)}
           {deleteButton(clip)}
@@ -347,6 +381,7 @@ export function ClipStudioPanel() {
               primaryAction={detailButton(clip, true)}
               actions={
                 <>
+                  {renameButton(clip, true)}
                   {downloadButton(clip, true)}
                   {publishButton(clip, true)}
                 </>
@@ -375,7 +410,8 @@ export function ClipStudioPanel() {
         onClose={() => setDetailId(null)}
         actions={
           detail && (
-            <Space style={{ width: "100%" }} styles={{ item: { flex: 1 } }}>
+            <Space wrap>
+              {renameButton(detail)}
               {downloadButton(detail)}
               {publishButton(detail)}
               {deleteButton(detail)}
@@ -383,6 +419,39 @@ export function ClipStudioPanel() {
           )
         }
       />
+
+      <Modal
+        open={Boolean(renaming)}
+        title="Đổi tiêu đề clip"
+        okText="Lưu"
+        cancelText="Hủy"
+        onOk={saveTitle}
+        onCancel={() => setRenaming(null)}
+        confirmLoading={renameClip.isPending}
+        closable={!renameClip.isPending}
+        maskClosable={!renameClip.isPending}
+        keyboard={!renameClip.isPending}
+        cancelButtonProps={{ disabled: renameClip.isPending }}
+        okButtonProps={{ disabled: !title.trim() || title.trim() === renaming?.title }}
+      >
+        <label htmlFor="shortvideo-edit-title">Tiêu đề</label>
+        <Input
+          id="shortvideo-edit-title"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={300}
+          showCount
+          disabled={renameClip.isPending}
+        />
+        {renaming?.publishedStoryId && (
+          <Typography.Paragraph type="secondary" style={{ marginTop: 12 }}>
+            Tiêu đề mới hiển thị trong Studio và được dùng ở lần đăng Tin sau.
+          </Typography.Paragraph>
+        )}
+        {renameClip.isError && (
+          <Alert type="error" message={adminErrorMessage(renameClip.error)} style={{ marginTop: 12 }} />
+        )}
+      </Modal>
 
       {deleting && (
         <DeleteConfirmModal

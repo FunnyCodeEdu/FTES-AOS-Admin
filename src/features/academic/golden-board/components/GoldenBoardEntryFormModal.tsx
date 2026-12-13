@@ -14,6 +14,7 @@ import {
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type { FormInstance } from "antd";
 import { willHaveLinkedUser } from "../payload";
+import { GoldenBoardAccountSelect } from "./GoldenBoardAccountSelect";
 import {
   GOLDEN_BOARD_LIMITS,
   MAX_ACHIEVEMENT_LINES,
@@ -132,7 +133,7 @@ export function GoldenBoardEntryFormModal({
                 </span>
               </Space>
             }
-            description="Xoá trắng ô ID bên dưới KHÔNG gỡ liên kết (server hiểu là giữ nguyên). Muốn gỡ thì bật công tắc “Gỡ liên kết tài khoản”."
+            description="Để trống ô tài khoản sẽ giữ liên kết hiện tại. Muốn gỡ, hãy bật công tắc bên dưới."
           />
         )}
 
@@ -153,7 +154,7 @@ export function GoldenBoardEntryFormModal({
             return (
               <Form.Item
                 name="userId"
-                label="ID tài khoản (tuỳ chọn)"
+                label="Tài khoản sinh viên (tuỳ chọn)"
                 extra={
                   unlinking
                     ? "Đang gỡ liên kết — ô này bị bỏ qua khi lưu."
@@ -171,7 +172,7 @@ export function GoldenBoardEntryFormModal({
                   },
                 ]}
               >
-                <Input placeholder="UUID của tài khoản" allowClear disabled={unlinking} />
+                <GoldenBoardAccountSelect enabled={open} disabled={unlinking} entry={entry} />
               </Form.Item>
             );
           }}

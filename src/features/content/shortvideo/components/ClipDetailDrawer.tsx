@@ -1,6 +1,6 @@
 import { Descriptions, Drawer, Tag, Typography } from "antd";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
-import { CLIP_STATUS_LABEL, clipStatusColor, formatDateTime } from "../format";
+import { CLIP_STATUS_LABEL, clipStatusColor, formatDateTime, storyVisibility, STORY_VISIBLE_HOURS } from "../format";
 import { formatBytes, formatDurationSeconds, formatMmSs } from "../timecode";
 import type { Clip } from "../types";
 
@@ -62,7 +62,8 @@ export function ClipDetailDrawer({
               <Tag color={clipStatusColor(clip.status)}>
                 {CLIP_STATUS_LABEL[clip.status] ?? clip.status}
               </Tag>
-              {clip.publishedStoryId && <Tag color="purple">Đang trên mục Tin</Tag>}
+              {storyVisibility(clip) === "LIVE" && <Tag color="purple">Đang trên mục Tin</Tag>}
+              {storyVisibility(clip) === "EXPIRED" && <Tag>{`Đã hết ${STORY_VISIBLE_HOURS}h hiển thị`}</Tag>}
             </Descriptions.Item>
             <Descriptions.Item label="Khoá học">{courseName ?? clip.courseId ?? "—"}</Descriptions.Item>
             <Descriptions.Item label="Bài học">{clip.lessonId ?? "—"}</Descriptions.Item>

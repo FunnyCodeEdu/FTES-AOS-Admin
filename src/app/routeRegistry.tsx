@@ -91,6 +91,7 @@ import CampusListPage from "../features/community/campuses/pages/CampusListPage"
 import CommunityCoinPage from "../features/community/pages/CommunityCoinPage";
 import NotificationsPage from "../features/operations/pages/NotificationsPage";
 import BannersPage from "../features/operations/pages/BannersPage";
+import AdvertisementsPage from "../features/operations/pages/AdvertisementsPage";
 import AnnouncementsPage from "../features/operations/pages/AnnouncementsPage";
 import EventsPage from "../features/operations/pages/EventsPage";
 import EventDetailPage from "../features/operations/pages/EventDetailPage";
@@ -655,6 +656,13 @@ export const routeRegistry: RouteDefinition[] = [
     layout: "admin",
     requiredPermissions: ["admin.banner.read"],
     nav: { label: "Banners", icon: <NotificationOutlined />, group: "Vận hành" },
+  },
+  {
+    path: "/operations/advertisements",
+    element: <AdvertisementsPage />,
+    layout: "admin",
+    requiredPermissions: ["advertisement.manage"],
+    nav: { label: "Quảng cáo", icon: <NotificationOutlined />, group: "Vận hành" },
   },
   {
     path: "/operations/announcements",

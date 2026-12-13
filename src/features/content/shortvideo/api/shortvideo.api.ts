@@ -131,6 +131,20 @@ export function useCreateClip() {
   });
 }
 
+export function useRenameClip() {
+  const qc = useQueryClient();
+  return useMutation<Clip, Error, { id: string; title: string }>({
+    mutationFn: async ({ id, title }) => {
+      const res = await apiClient.patch<Clip>(`/shortvideo/clips/${id}`, { title });
+      return res.data;
+    },
+    onSuccess: (clip) => {
+      qc.setQueryData(shortVideoKeys.clip(clip.id), clip);
+      return qc.invalidateQueries({ queryKey: shortVideoKeys.clips() });
+    },
+  });
+}
+
 export function useDeleteClip() {
   const invalidate = useInvalidateClips();
   return useMutation<void, Error, { id: string; reason: string }>({

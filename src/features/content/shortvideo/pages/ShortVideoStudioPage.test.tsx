@@ -24,6 +24,7 @@ if (typeof window.matchMedia !== "function") {
 }
 
 const clipsMock = vi.hoisted(() => vi.fn());
+const renameClipMock = vi.hoisted(() => vi.fn());
 // Kiểu trả `unknown` cố ý: test đè bằng clip giả dựng tay, khai `{data: undefined}` thì TS chốt
 // luôn kiểu là `undefined` và mọi `mockReturnValue` sau đó đỏ.
 const clipMock = vi.hoisted(() => vi.fn((): { data: unknown } => ({ data: undefined })));
@@ -42,6 +43,7 @@ vi.mock("../api/shortvideo.api", () => ({
   useCreateClip: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteClip: () => ({ mutate: vi.fn(), isPending: false }),
   usePublishClip: () => ({ mutate: vi.fn(), isPending: false }),
+  useRenameClip: () => ({ mutate: renameClipMock, reset: vi.fn(), isPending: false, isError: false }),
   useUnpublishClip: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -135,6 +137,24 @@ describe("ShortVideoStudioPage", () => {
 });
 
 describe("ClipStudioPanel", () => {
+  it("đổi tiêu đề clip đã đăng mà không gọi đăng lại", async () => {
+    isMobileMock.mockReturnValue(false);
+    clipsMock.mockReturnValue(clipsState({ data: { items: [clipRow({ publishedStoryId: "story-1" })], total: 1 } }));
+    const { container, unmount } = renderComponent(<ClipStudioPanel />);
+    await act(async () => buttonByText(container, "Đổi tiêu đề")?.click());
+    const field = document.querySelector<HTMLInputElement>("#shortvideo-edit-title");
+    expect(field?.value).toBe("Đoạn giảng hay");
+    expect(document.body.textContent).toContain("được dùng ở lần đăng Tin sau");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "  Tiêu đề mới  ");
+      field?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const modal = document.querySelector(".ant-modal");
+    await act(async () => buttonByText(modal!, "Lưu")?.click());
+    expect(renameClipMock).toHaveBeenCalledWith({ id: "clip-1", title: "Tiêu đề mới" }, expect.any(Object));
+    unmount();
+  });
+
   it("rỗng: nói rõ chưa có clip nào và chỉ sang tab Tạo clip", () => {
     isMobileMock.mockReturnValue(false);
     clipsMock.mockReturnValue(clipsState({ data: { items: [], total: 0 } }));
