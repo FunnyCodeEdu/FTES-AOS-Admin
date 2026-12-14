@@ -81,10 +81,15 @@ describe("buildGoldenBoardPayload — field text và dòng thành tích", () => 
     expect(body.lines).toEqual([]);
   });
 
-  it("mặc định rank 0 / active true khi form chưa có giá trị", () => {
+  it("giữ vị trí mặc định cuối bảng khi tạo và active true", () => {
     const body = buildGoldenBoardPayload({ displayName: "Khách mời" }, null);
-    expect(body.rank).toBe(0);
+    expect(body.rank).toBeUndefined();
     expect(body.active).toBe(true);
+  });
+
+  it("chỉ gửi vị trí nếu người sửa thực sự đổi ưu tiên", () => {
+    expect(buildGoldenBoardPayload({ rank: 2 }, entryStub({ rank: 2 })).rank).toBeUndefined();
+    expect(buildGoldenBoardPayload({ rank: 1 }, entryStub({ rank: 2 })).rank).toBe(1);
   });
 });
 

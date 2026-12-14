@@ -9,7 +9,6 @@ import {
   Modal,
   Space,
   Switch,
-  Typography,
 } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 import type { FormInstance } from "antd";
@@ -27,7 +26,6 @@ const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0
 interface GoldenBoardEntryFormModalProps {
   open: boolean;
   entry?: GoldenBoardEntry | null;
-  termLabel?: string;
   onClose: () => void;
   onSubmit: (values: GoldenBoardEntryFormValues) => void;
   isSubmitting?: boolean;
@@ -38,7 +36,6 @@ interface GoldenBoardEntryFormModalProps {
 export function GoldenBoardEntryFormModal({
   open,
   entry,
-  termLabel,
   onClose,
   onSubmit,
   isSubmitting,
@@ -65,7 +62,7 @@ export function GoldenBoardEntryFormModal({
             active: entry.active,
           }
         : {
-            rank: 0,
+            rank: undefined,
             userId: "",
             unlinkUser: false,
             displayName: "",
@@ -89,12 +86,6 @@ export function GoldenBoardEntryFormModal({
       cancelText="Huỷ"
       width={640}
     >
-      {termLabel && (
-        <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-          Kỳ: <strong>{termLabel}</strong>
-        </Typography.Paragraph>
-      )}
-
       <Form
         form={form}
         layout="vertical"
@@ -102,12 +93,14 @@ export function GoldenBoardEntryFormModal({
       >
         <Form.Item
           name="rank"
-          label="Hạng"
-          tooltip="Khoá sắp xếp trên bảng (nhỏ đứng trước). Hạng trùng nhau vẫn hợp lệ."
+          label="Vị trí ưu tiên"
+          tooltip="Vị trí 1 đứng đầu. Khi chuyển vào vị trí đang có người, các dòng liên quan sẽ tự dời. Khi thêm mới, để trống để xếp cuối."
         >
           <InputNumber
             min={GOLDEN_BOARD_LIMITS.rankMin}
             max={GOLDEN_BOARD_LIMITS.rankMax}
+            precision={0}
+            placeholder="Xếp cuối bảng"
             style={{ width: "100%" }}
           />
         </Form.Item>

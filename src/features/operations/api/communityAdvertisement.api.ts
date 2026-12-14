@@ -4,6 +4,16 @@ import { apiClient } from "../../../shared/api/client";
 const PATH = "/advertisements/community-rail";
 const KEY = ["advertisements", "community-rail"] as const;
 
+export async function uploadCommunityAdvertisementImage(file: File) {
+  const body = new FormData();
+  body.append("file", file, file.name);
+  const response = await apiClient.post<{ imageUrl: string }>(`${PATH}/image`, body, {
+    headers: { "Content-Type": undefined },
+    timeout: 120_000,
+  });
+  return response.data.imageUrl;
+}
+
 export interface AdvertisementCreative {
   id: string;
   title: string;

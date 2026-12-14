@@ -1,5 +1,5 @@
-// Bảng vàng (FTES Hall of Fame) theo KỲ HỌC — course-golden-board (BE V322).
-// Endpoint admin: /api/v1/admin/golden-board/terms/{termIdOrCode}/entries (+ /entries/{id}).
+// Bảng vàng chung (FTES Hall of Fame).
+// Endpoint admin: /api/v1/admin/golden-board/entries.
 // Gate MỘT leaf `goldenboard.manage` (ADMIN / SUPER_ADMIN / ADMIN_ACADEMIC).
 
 /** Trần dòng thành tích — DB CHECK ck_golden_board_lines (cardinality <= 3) chặn lớp cuối. */
@@ -7,7 +7,7 @@ export const MAX_ACHIEVEMENT_LINES = 3;
 
 /** Trần độ dài theo @Size của GoldenBoardEntryUpsertRequest (giữ đồng bộ với BE). */
 export const GOLDEN_BOARD_LIMITS = {
-  rankMin: 0,
+  rankMin: 1,
   rankMax: 9999,
   displayName: 160,
   photoUrl: 2048,

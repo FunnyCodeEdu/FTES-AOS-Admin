@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Alert, Button, Card, Empty, Form, Image, Input, Modal, Space, Spin, Typography, message } from "antd";
-import { EditOutlined, ReloadOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Empty, Form, Image, Input, Modal, Space, Spin, Typography, Upload, message } from "antd";
+import { EditOutlined, ReloadOutlined, UploadOutlined } from "@ant-design/icons";
 import { adminErrorMessage } from "../../../shared/api/errors";
 import { Can } from "../../../shared/permissions";
 import {
   useCommunityAdvertisement,
+  uploadCommunityAdvertisementImage,
   useUpdateCommunityAdvertisement,
   type AdvertisementCreative,
 } from "../api/communityAdvertisement.api";
@@ -32,7 +33,27 @@ export default function AdvertisementsPage() {
   const query = useCommunityAdvertisement();
   const update = useUpdateCommunityAdvertisement();
   const [editing, setEditing] = useState<AdvertisementCreative | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [form] = Form.useForm<CreativeForm>();
+  const imageUrl = Form.useWatch("imageUrl", form);
+  const busy = update.isPending || uploading;
+
+  async function uploadImage(file: File) {
+    if (busy) return false;
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      message.error("Chọn ảnh PNG, JPEG hoặc WebP tối đa 10 MB");
+      return false;
+    }
+    setUploading(true);
+    try {
+      form.setFieldValue("imageUrl", await uploadCommunityAdvertisementImage(file));
+    } catch (error) {
+      message.error(adminErrorMessage(error));
+    } finally {
+      setUploading(false);
+    }
+    return false;
+  }
 
   const openEditor = (creative: AdvertisementCreative) => {
     update.reset();
@@ -46,7 +67,7 @@ export default function AdvertisementsPage() {
   };
 
   const save = (values: CreativeForm) => {
-    if (!editing || update.isPending) return;
+    if (!editing || busy) return;
     update.mutate({
       id: editing.id,
       updatedAt: editing.updatedAt,
@@ -94,17 +115,25 @@ export default function AdvertisementsPage() {
         okText="Lưu"
         cancelText="Hủy"
         onOk={() => form.submit()}
-        onCancel={() => setEditing(null)}
-        confirmLoading={update.isPending}
-        closable={!update.isPending}
-        keyboard={!update.isPending}
-        maskClosable={!update.isPending}
-        cancelButtonProps={{ disabled: update.isPending }}
+        onCancel={() => { if (!busy) setEditing(null); }}
+        confirmLoading={busy}
+        closable={!busy}
+        keyboard={!busy}
+        maskClosable={!busy}
+        cancelButtonProps={{ disabled: busy }}
       >
         {update.isError && <Alert type="error" message={adminErrorMessage(update.error)} style={{ marginBottom: 16 }} />}
         <Form form={form} layout="vertical" onFinish={save} disabled={update.isPending}>
           <Form.Item name="title" label="Tiêu đề" rules={[{ required: true, whitespace: true, message: "Nhập tiêu đề" }]}>
             <Input maxLength={300} />
+          </Form.Item>
+          <Form.Item label="Tải ảnh banner" extra="PNG, JPEG hoặc WebP, tối đa 10 MB. Ưu tiên ảnh ngang 16:9.">
+            <Space direction="vertical" size={8}>
+              <Upload accept="image/png,image/jpeg,image/webp" beforeUpload={uploadImage} showUploadList={false} disabled={busy}>
+                <Button icon={<UploadOutlined />} loading={uploading}>Chọn ảnh từ máy</Button>
+              </Upload>
+              {imageUrl && isAllowedUrl(imageUrl) && <Image src={imageUrl} alt="Xem trước ảnh banner" width={230} />}
+            </Space>
           </Form.Item>
           <Form.Item name="imageUrl" label="URL ảnh banner" rules={[
             { required: true, message: "Nhập URL ảnh" },

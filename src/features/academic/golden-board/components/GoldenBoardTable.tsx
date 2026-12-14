@@ -22,7 +22,7 @@ export function GoldenBoardTable({
   onDelete,
 }: GoldenBoardTableProps) {
   const columns: TableProps<GoldenBoardEntry>["columns"] = [
-    { title: "Hạng", dataIndex: "rank", width: 80 },
+    { title: "Ưu tiên", dataIndex: "rank", width: 85 },
     {
       title: "Ảnh",
       key: "photo",

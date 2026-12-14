@@ -28,7 +28,7 @@ export function buildGoldenBoardPayload(
   entry: GoldenBoardEntry | null
 ): GoldenBoardEntryUpsertRequest {
   const payload: GoldenBoardEntryUpsertRequest = {
-    rank: values.rank ?? 0,
+    ...(values.rank == null || values.rank === entry?.rank ? {} : { rank: values.rank }),
     displayName: values.displayName?.trim() ?? "",
     photoUrl: values.photoUrl?.trim() ?? "",
     headline: values.headline?.trim() ?? "",

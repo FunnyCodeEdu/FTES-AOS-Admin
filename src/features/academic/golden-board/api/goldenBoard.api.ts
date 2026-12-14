@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "../../../../shared/api/client";
 import type { GoldenBoardEntry, GoldenBoardEntryUpsertRequest } from "../types";
-import { goldenBoardKeys } from "./goldenBoard.keys";
+const key = ["golden-board", "entries"] as const;
 
 /**
- * Bảng vàng theo kỳ. Endpoint nằm dưới `/api/v1/admin/golden-board/**` → dùng `apiClient` (base
+ * Bảng vàng chung. Endpoint nằm dưới `/api/v1/admin/golden-board/**` → dùng `apiClient` (base
  * `/api/v1/admin`); envelope `{code,message,data}` đã được interceptor bóc nên `r.data` chính là
  * payload. Cả đọc lẫn ghi gate MỘT leaf `goldenboard.manage`.
  *
@@ -53,64 +53,52 @@ function mapEntry(raw: RawGoldenBoardEntry): GoldenBoardEntry {
   };
 }
 
-/**
- * Toàn bộ dòng của một kỳ, KỂ CẢ dòng đã tắt (khác đường công khai chỉ lấy active) — console phải
- * thấy hết thì mới bật lại được người đã gỡ khỏi bảng.
- * `termIdOrCode` nhận cả id kỳ lẫn mã kỳ; picker luôn gửi id.
- */
-export function useGoldenBoardEntries(termIdOrCode: string | undefined) {
+/** Tất cả dòng vinh danh, gồm cả những dòng đang ẩn. */
+export function useGoldenBoardEntries() {
   return useQuery<GoldenBoardEntry[], Error>({
-    queryKey: goldenBoardKeys.list(termIdOrCode),
+    queryKey: key,
     queryFn: () =>
-      apiClient.get(`/golden-board/terms/${termIdOrCode}/entries`).then((r) => {
+      apiClient.get("/golden-board/entries").then((r) => {
         const data = r.data as RawGoldenBoardEntry[] | { items?: RawGoldenBoardEntry[] } | null;
         const rows = Array.isArray(data) ? data : data?.items ?? [];
         return rows.map(mapEntry);
       }),
-    enabled: !!termIdOrCode,
   });
 }
 
-export function useCreateGoldenBoardEntry(termIdOrCode: string | undefined) {
+export function useCreateGoldenBoardEntry() {
   const qc = useQueryClient();
   return useMutation<GoldenBoardEntry, Error, GoldenBoardEntryUpsertRequest>({
     mutationFn: (body) =>
       apiClient
-        .post(`/golden-board/terms/${termIdOrCode}/entries`, body)
+        .post("/golden-board/entries", body)
         .then((r) => mapEntry(r.data as RawGoldenBoardEntry)),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: goldenBoardKeys.list(termIdOrCode) });
+      return qc.invalidateQueries({ queryKey: key });
     },
   });
 }
 
-/**
- * Sửa một dòng. Đường ghi neo theo ENTRY id (không có termId trên URL) nhưng cache neo theo kỳ,
- * nên hook nhận thêm kỳ đang xem để invalidate đúng list.
- */
-export function useUpdateGoldenBoardEntry(
-  entryId: string | undefined,
-  termIdOrCode: string | undefined
-) {
+export function useUpdateGoldenBoardEntry(entryId: string | undefined) {
   const qc = useQueryClient();
   return useMutation<GoldenBoardEntry, Error, GoldenBoardEntryUpsertRequest>({
     mutationFn: (body) =>
       apiClient
-        .put(`/golden-board/entries/${entryId}`, body)
+        .put(`/golden-board/entries/${entryId}/global`, body)
         .then((r) => mapEntry(r.data as RawGoldenBoardEntry)),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: goldenBoardKeys.list(termIdOrCode) });
+      return qc.invalidateQueries({ queryKey: key });
     },
   });
 }
 
-export function useDeleteGoldenBoardEntry(termIdOrCode: string | undefined) {
+export function useDeleteGoldenBoardEntry() {
   const qc = useQueryClient();
   return useMutation<void, Error, string>({
     mutationFn: (entryId) =>
       apiClient.delete(`/golden-board/entries/${entryId}`).then(() => undefined),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: goldenBoardKeys.list(termIdOrCode) });
+      return qc.invalidateQueries({ queryKey: key });
     },
   });
 }
