@@ -44,6 +44,7 @@ vi.mock("../api/shortvideo.api", () => ({
   useDeleteClip: () => ({ mutate: vi.fn(), isPending: false }),
   usePublishClip: () => ({ mutate: vi.fn(), isPending: false }),
   useRenameClip: () => ({ mutate: renameClipMock, reset: vi.fn(), isPending: false, isError: false }),
+  useUpdateClipPoster: () => ({ mutate: vi.fn(), isPending: false }),
   useUnpublishClip: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 

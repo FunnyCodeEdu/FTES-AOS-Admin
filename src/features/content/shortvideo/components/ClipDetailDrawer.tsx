@@ -1,8 +1,11 @@
 import { Descriptions, Drawer, Tag, Typography } from "antd";
+import { useRef } from "react";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
+import { Can } from "../../../../shared/permissions/Can";
 import { CLIP_STATUS_LABEL, clipStatusColor, formatDateTime, storyVisibility, STORY_VISIBLE_HOURS } from "../format";
 import { formatBytes, formatDurationSeconds, formatMmSs } from "../timecode";
 import type { Clip } from "../types";
+import { ClipPosterEditor } from "./ClipPosterEditor";
 
 export interface ClipDetailDrawerProps {
   open: boolean;
@@ -25,6 +28,7 @@ export function ClipDetailDrawer({
   actions,
 }: ClipDetailDrawerProps) {
   const isMobile = useIsMobile();
+  const previewVideo = useRef<HTMLVideoElement>(null);
 
   return (
     <Drawer
@@ -47,12 +51,27 @@ export function ClipDetailDrawer({
           {clip.clipUrl && (
             // Video ngang 16:9 — video bài giảng của FTES vốn là khung ngang, không phải dọc.
             <video
+              key={clip.posterUrl ?? clip.id}
+              ref={previewVideo}
               src={clip.clipUrl}
               poster={clip.posterUrl ?? undefined}
               controls
               preload="metadata"
               style={{ width: "100%", aspectRatio: "16 / 9", background: "#000", borderRadius: 8 }}
             />
+          )}
+
+          {clip.status === "READY" && clip.clipUrl && (
+            <Can permissions={["shortvideo.manage"]}>
+              <ClipPosterEditor
+                key={clip.id}
+                clipId={clip.id}
+                posterUrl={clip.posterUrl ?? null}
+                onOpenFramePicker={() => {
+                  if (previewVideo.current && !previewVideo.current.paused) previewVideo.current.pause();
+                }}
+              />
+            </Can>
           )}
 
           <Descriptions column={1} size="small" style={{ marginTop: 16 }}>

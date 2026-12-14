@@ -145,6 +145,39 @@ export function useRenameClip() {
   });
 }
 
+export function useUpdateClipPoster() {
+  const qc = useQueryClient();
+  return useMutation<Clip, Error, { id: string; file: File; previousPosterUrl: string | null }>({
+    mutationFn: async ({ id, file, previousPosterUrl }) => {
+      const form = new FormData();
+      form.append("file", file);
+      if (previousPosterUrl !== null) form.append("previousPosterUrl", previousPosterUrl);
+      const res = await apiClient.post<Clip>(`/shortvideo/clips/${id}/poster`, form, {
+        headers: { "Content-Type": undefined },
+        timeout: 120_000,
+      });
+      return res.data;
+    },
+    onSuccess: (clip) => {
+      qc.setQueryData(shortVideoKeys.clip(clip.id), clip);
+      return qc.invalidateQueries({ queryKey: shortVideoKeys.clips() });
+    },
+    onError: (error, { id }) => {
+      handleAdminMutationError(error);
+      void qc.invalidateQueries({ queryKey: shortVideoKeys.clip(id) });
+    },
+  });
+}
+
+export async function loadClipFrameSource(id: string, signal: AbortSignal): Promise<Blob> {
+  const response = await apiClient.get<Blob>(`/shortvideo/clips/${id}/frame-source`, {
+    responseType: "blob",
+    signal,
+    timeout: 90_000,
+  });
+  return response.data;
+}
+
 export function useDeleteClip() {
   const invalidate = useInvalidateClips();
   return useMutation<void, Error, { id: string; reason: string }>({
