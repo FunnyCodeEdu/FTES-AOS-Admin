@@ -80,6 +80,7 @@ import WalletLookupPage from "../features/commerce/wallets/pages/WalletLookupPag
 import WalletDetailPage from "../features/commerce/wallets/pages/WalletDetailPage";
 import CouponListPage from "../features/commerce/catalog/pages/CouponListPage";
 import ProductListPage from "../features/commerce/catalog/pages/ProductListPage";
+import ClassSwapModerationPage from "../features/moderation/pages/ClassSwapModerationPage";
 import ModerationQueuePage from "../features/moderation/pages/ModerationQueuePage";
 import WorkflowBoardPage from "../features/moderation/pages/WorkflowBoardPage";
 import ModerationLogPage from "../features/moderation/pages/ModerationLogPage";
@@ -578,6 +579,13 @@ export const routeRegistry: RouteDefinition[] = [
     layout: "admin",
     requiredPermissions: ["support.issue.manage"],
     nav: { label: "Báo lỗi kỹ thuật", icon: <BugOutlined />, group: "Vận hành" },
+  },
+  {
+    path: "/moderation/class-swaps",
+    element: <ClassSwapModerationPage />,
+    layout: "admin",
+    requiredPermissions: ["student-tools.moderate"],
+    nav: { label: "Tin đổi lớp", icon: <SafetyOutlined />, group: "Cộng đồng" },
   },
   {
     path: "/moderation/queue",
