@@ -2,6 +2,9 @@ import { notification } from "antd";
 import { ApiError, ForbiddenError } from "./client";
 
 const ADMIN_ERROR_MESSAGES: Record<string, string> = {
+  BLOG_SLUG_INVALID: "Slug chỉ dùng chữ thường, số và dấu gạch ngang giữa các ký tự.",
+  BLOG_SLUG_CONFLICT: "Slug đã được sử dụng. Bạn hãy nhập một slug khác.",
+  BLOG_VERSION_CONFLICT: "Bài viết vừa được cập nhật. Hãy tải lại trước khi lưu tiếp.",
   ADMIN_REASON_REQUIRED: "Thao tác này yêu cầu nhập lý do để ghi audit log.",
   ADMIN_PRIVILEGE_ESCALATION: "Bạn không thể thực hiện thao tác vượt quyền của mình.",
   ADMIN_ACCESS_DENIED: "Bạn không có quyền thực hiện thao tác này.",

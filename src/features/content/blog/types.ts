@@ -24,6 +24,7 @@ export interface BlogPost {
 }
 
 export interface BlogPostDetail extends BlogPost {
+  version?: number;
   /** Markdown content (backend `content_md`). */
   content: string;
 }
@@ -76,3 +77,7 @@ export interface RawPageMeta {
   hasNext?: boolean;
   totalElements?: number | null;
 }
+export type BlogPostWriteValues = Omit<BlogPostFormValues, "slug"> & {
+  slug?: string;
+  version?: number;
+};

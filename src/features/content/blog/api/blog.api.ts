@@ -7,7 +7,7 @@ import type {
   BlogCommentPage,
   BlogPost,
   BlogPostDetail,
-  BlogPostFormValues,
+  BlogPostWriteValues,
   BlogPostListParams,
   PaginatedResponse,
   RawPageMeta,
@@ -27,6 +27,7 @@ interface RawPost {
   published?: boolean;
   status?: string;
   viewCount?: number;
+  version?: number;
   contentMd?: string | null;
   content?: string | null;
   createdAt?: string;
@@ -51,15 +52,17 @@ function mapPost(raw: RawPost): BlogPost {
 function mapPostDetail(raw: RawPost): BlogPostDetail {
   return {
     ...mapPost(raw),
+    version: raw.version,
     content: raw.contentMd ?? raw.content ?? "",
   };
 }
 
-// Map FE form values → BE body. BE CreatePostRequest/UpdatePostRequest dùng field `content`
-// (markdown); slug do BE tự sinh nên KHÔNG gửi.
-function toPostBody(values: BlogPostFormValues) {
+// The API generates the slug when the editor leaves it automatic.
+function toPostBody(values: BlogPostWriteValues) {
   return {
     title: values.title,
+    slug: values.slug,
+    version: values.version,
     categoryId: values.categoryId,
     thumbnailUrl: values.thumbnailUrl,
     content: values.content,
@@ -125,7 +128,7 @@ export function useBlogPost(id: string | undefined) {
 
 export function useCreateBlogPost() {
   const qc = useQueryClient();
-  return useMutation<BlogPostDetail, Error, BlogPostFormValues>({
+  return useMutation<BlogPostDetail, Error, BlogPostWriteValues>({
     mutationFn: (values) =>
       coreClient.post("/blog/posts", toPostBody(values)).then((r) => mapPostDetail(r.data as RawPost)),
     onSuccess: () => qc.invalidateQueries({ queryKey: blogKeys.posts() }),
@@ -164,7 +167,7 @@ export function useUploadBlogMedia() {
 
 export function useUpdateBlogPost(id: string | undefined) {
   const qc = useQueryClient();
-  return useMutation<BlogPostDetail, Error, BlogPostFormValues>({
+  return useMutation<BlogPostDetail, Error, BlogPostWriteValues>({
     mutationFn: (values) =>
       coreClient.put(`/blog/posts/${id}`, toPostBody(values)).then((r) => mapPostDetail(r.data as RawPost)),
     onSuccess: () => {

@@ -10,9 +10,11 @@ import {
   Skeleton,
   Space,
   Typography,
+  Upload,
   message,
 } from "antd";
-import { ArrowLeftOutlined, FolderOutlined } from "@ant-design/icons";
+import type { UploadProps } from "antd";
+import { ArrowLeftOutlined, FolderOutlined, UploadOutlined } from "@ant-design/icons";
 import {
   useBlogCategories,
   useBlogPost,
@@ -20,10 +22,23 @@ import {
   usePublishBlogPost,
   useUnpublishBlogPost,
   useUpdateBlogPost,
+  useUploadBlogMedia,
 } from "../api/blog.api";
 import { MarkdownEditor } from "../components/MarkdownEditor";
 import { BlogCategoryModal } from "../components/BlogCategoryModal";
 import type { BlogPostFormValues } from "../types";
+
+const COVER_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const MAX_COVER_IMAGE_BYTES = 10 * 1024 * 1024;
+
+function isCoverImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 // Vietnamese-aware slugifier: strip diacritics, keep [a-z0-9-].
 function slugify(input: string): string {
@@ -49,6 +64,11 @@ export default function BlogEditorPage() {
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   // Saved via the buttons — lets the navigation blocker skip the confirm.
   const savedRef = useRef(false);
+  const coverUploadInFlight = useRef(false);
+  const coverUploadScope = useRef(0);
+  const coverUrl = (Form.useWatch("thumbnailUrl", form) ?? "").trim();
+
+  useEffect(() => () => { coverUploadScope.current += 1; }, [id]);
 
   const { data: post, isLoading } = useBlogPost(id);
   const { data: categories } = useBlogCategories();
@@ -56,8 +76,11 @@ export default function BlogEditorPage() {
   const updatePost = useUpdateBlogPost(id);
   const publishPost = usePublishBlogPost();
   const unpublishPost = useUnpublishBlogPost();
+  const uploadCover = useUploadBlogMedia();
 
   const isSaving = createPost.isPending || updatePost.isPending;
+  const isUploadingCover = uploadCover.isPending;
+  const isChangingPost = isSaving || publishPost.isPending || unpublishPost.isPending;
 
   useEffect(() => {
     if (post) {
@@ -76,19 +99,20 @@ export default function BlogEditorPage() {
   // Warn on browser tab close/reload with unsaved changes.
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
-      if (dirty) {
+      if (dirty || isUploadingCover) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, [dirty]);
+  }, [dirty, isUploadingCover]);
 
   // Block in-app navigation while there are unsaved changes.
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && !savedRef.current && currentLocation.pathname !== nextLocation.pathname
+      (isUploadingCover || (dirty && !savedRef.current))
+      && currentLocation.pathname !== nextLocation.pathname
   );
 
   useEffect(() => {
@@ -109,6 +133,7 @@ export default function BlogEditorPage() {
     changed: Partial<BlogPostFormValues>,
     all: BlogPostFormValues
   ) => {
+    savedRef.current = false;
     setDirty(true);
     if ("slug" in changed) {
       setSlugEdited(true);
@@ -118,17 +143,50 @@ export default function BlogEditorPage() {
     }
   };
 
+  const pickCoverImage: UploadProps["beforeUpload"] = (file) => {
+    if (coverUploadInFlight.current || isChangingPost) return Upload.LIST_IGNORE;
+
+    if (!COVER_IMAGE_TYPES.includes(file.type.toLowerCase())) {
+      message.error("Chỉ chấp nhận ảnh PNG, JPG, WebP hoặc GIF.");
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size === 0 || file.size > MAX_COVER_IMAGE_BYTES) {
+      message.error(file.size === 0 ? "Ảnh không được rỗng." : "Ảnh tối đa 10 MB.");
+      return Upload.LIST_IGNORE;
+    }
+
+    const scope = coverUploadScope.current;
+    coverUploadInFlight.current = true;
+    void uploadCover.mutateAsync(file).then(({ secureUrl }) => {
+      if (coverUploadScope.current !== scope) return;
+      if (!secureUrl || !isCoverImageUrl(secureUrl)) {
+        message.error("Máy chủ chưa trả về đường dẫn ảnh hợp lệ.");
+        return;
+      }
+      form.setFieldValue("thumbnailUrl", secureUrl);
+      savedRef.current = false;
+      setDirty(true);
+    }).catch(() => {
+      // The Blog media mutation displays the upload error.
+    }).finally(() => {
+      coverUploadInFlight.current = false;
+    });
+    return Upload.LIST_IGNORE;
+  };
+
   // Persist (create or update), returns the post id for follow-up publish.
   const persist = async (values: BlogPostFormValues): Promise<string | undefined> => {
+    const slug = values.slug.trim();
     if (isEdit) {
-      await updatePost.mutateAsync(values);
+      await updatePost.mutateAsync({ ...values, slug: slug === post?.slug ? undefined : slug, version: post?.version });
       return id;
     }
-    const created = await createPost.mutateAsync(values);
+    const created = await createPost.mutateAsync({ ...values, slug: slugEdited ? slug : undefined });
     return created.id;
   };
 
   const handleSaveDraft = () => {
+    if (coverUploadInFlight.current) return;
     form.validateFields().then(async (values: BlogPostFormValues) => {
       try {
         const savedId = await persist(values);
@@ -145,26 +203,29 @@ export default function BlogEditorPage() {
   };
 
   const handlePublish = () => {
+    if (coverUploadInFlight.current) return;
     form.validateFields().then(async (values: BlogPostFormValues) => {
+      let savedId: string | undefined;
       try {
-        const savedId = await persist(values);
+        savedId = await persist(values);
+        savedRef.current = true;
+        setDirty(false);
         if (savedId) {
           await publishPost.mutateAsync(savedId);
         }
-        savedRef.current = true;
-        setDirty(false);
         message.success("Đã xuất bản bài viết");
+      } catch {
+        // handled by mutation onError
+      } finally {
         if (!isEdit && savedId) {
           navigate(`/content/blog/${savedId}`, { replace: true });
         }
-      } catch {
-        // handled by mutation onError
       }
     });
   };
 
   const handleUnpublish = () => {
-    if (!id) return;
+    if (!id || coverUploadInFlight.current) return;
     unpublishPost.mutate(id, {
       onSuccess: () => message.success("Đã gỡ xuất bản"),
     });
@@ -206,10 +267,19 @@ export default function BlogEditorPage() {
           <Form.Item
             label="Slug"
             name="slug"
-            rules={[{ required: true, message: "Vui lòng nhập slug" }]}
-            extra="Tự sinh từ tiêu đề, có thể chỉnh tay."
+            rules={[
+              { required: true, whitespace: true, message: "Vui lòng nhập slug" },
+              { validator: (_, input?: string) => {
+                const slug = input?.trim();
+                if (!slug || slug === post?.slug || /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) {
+                  return Promise.resolve();
+                }
+                return Promise.reject(new Error("Slug chỉ dùng chữ thường, số và dấu gạch ngang giữa các ký tự."));
+              } },
+            ]}
+            extra={post?.published ? "Đổi slug sẽ đổi địa chỉ công khai của bài viết." : "Tự sinh từ tiêu đề. Bạn có thể nhập slug riêng."}
           >
-            <Input placeholder="tieu-de-bai-viet" />
+            <Input maxLength={500} placeholder="tieu-de-bai-viet" />
           </Form.Item>
           <Form.Item label="Danh mục">
             <Space.Compact style={{ width: "100%" }}>
@@ -227,27 +297,58 @@ export default function BlogEditorPage() {
               </Button>
             </Space.Compact>
           </Form.Item>
-          <Form.Item label="Ảnh thumbnail (URL)" name="thumbnailUrl">
-            <Input placeholder="https://cdn.ftes.vn/blog/..." />
+          <Form.Item label="Ảnh bìa" extra="PNG, JPG, WebP hoặc GIF · tối đa 10 MB">
+            <Space direction="vertical" size="small" style={{ width: "100%" }}>
+              {isCoverImageUrl(coverUrl) && (
+                <img
+                  src={coverUrl}
+                  alt="Xem trước ảnh bìa"
+                  style={{ display: "block", width: "min(100%, 320px)", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 8 }}
+                />
+              )}
+              <Upload
+                accept={COVER_IMAGE_TYPES.join(",")}
+                beforeUpload={pickCoverImage}
+                showUploadList={false}
+                disabled={isUploadingCover || isChangingPost}
+              >
+                <Button icon={<UploadOutlined />} loading={isUploadingCover}>
+                  {coverUrl ? "Đổi ảnh bìa" : "Tải ảnh bìa"}
+                </Button>
+              </Upload>
+              <Form.Item name="thumbnailUrl" noStyle>
+                <Input
+                  aria-label="URL ảnh bìa"
+                  placeholder="Hoặc dán đường dẫn ảnh bìa"
+                  disabled={isUploadingCover}
+                />
+              </Form.Item>
+            </Space>
           </Form.Item>
           <Form.Item
             label="Nội dung"
             name="content"
             valuePropName="value"
+            extra="Bạn có thể bấm Tải ảnh lên trên thanh công cụ, dán ảnh hoặc kéo thả vào nội dung."
             rules={[{ required: true, message: "Vui lòng nhập nội dung" }]}
           >
             <MarkdownEditor />
           </Form.Item>
 
           <Space>
-            <Button onClick={handleSaveDraft} loading={isSaving}>
+            <Button onClick={handleSaveDraft} loading={isSaving} disabled={isUploadingCover}>
               Lưu nháp
             </Button>
-            <Button type="primary" onClick={handlePublish} loading={isSaving || publishPost.isPending}>
+            <Button
+              type="primary"
+              onClick={handlePublish}
+              loading={isSaving || publishPost.isPending}
+              disabled={isUploadingCover}
+            >
               Xuất bản
             </Button>
             {post?.published && (
-              <Button danger onClick={handleUnpublish} loading={unpublishPost.isPending}>
+              <Button danger onClick={handleUnpublish} loading={unpublishPost.isPending} disabled={isUploadingCover}>
                 Gỡ xuất bản
               </Button>
             )}
